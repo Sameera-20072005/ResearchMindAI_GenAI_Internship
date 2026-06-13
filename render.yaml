@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: researchmind-ai-backend
+    env: docker
+    dockerContext: ./backend
+    dockerfilePath: Dockerfile
+    plan: free
+    envVars:
+      - key: PORT
+        value: 8000
+      - key: EXECUTION_MODE
+        value: mock
+      - key: OLLAMA_BASE_URL
+        value: http://localhost:11434
+      - key: MODEL_SUMMARIZATION
+        value: gemma3
+      - key: MODEL_REASONING
+        value: llama3.1
+      - key: MODEL_QA
+        value: gemma3

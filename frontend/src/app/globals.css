@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+:root {
+  --background: #020617; /* slate-950 */
+  --foreground: #f8fafc; /* slate-50 */
+  --card-bg: rgba(15, 23, 42, 0.45);
+  --card-border: rgba(255, 255, 255, 0.06);
+  --primary: #4f46e5;
+  --secondary: #7c3aed;
+  --accent-cyan: #06b6d4;
+  --accent-emerald: #10b981;
+  --font-geist-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-geist-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui;
+  overflow-x: hidden;
+}
+
+/* Glassmorphism Presets */
+.glass-panel {
+  background: var(--card-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+.glass-panel-hover {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.glass-panel-hover:hover {
+  background: rgba(15, 23, 42, 0.6);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 40px 0 rgba(79, 70, 229, 0.15);
+  transform: translateY(-2px);
+}
+
+/* Glowing text and borders */
+.glow-indigo {
+  box-shadow: 0 0 15px rgba(79, 70, 229, 0.4);
+}
+.glow-purple {
+  box-shadow: 0 0 15px rgba(124, 58, 237, 0.4);
+}
+.glow-text {
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+}
+
+/* Custom modern scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #020617;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #4f46e5;
+}
+
+/* Glowing node keyframes for agents graph tracking */
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(79, 70, 229, 0.4);
+    border-color: rgba(79, 70, 229, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(79, 70, 229, 0.8), 0 0 30px rgba(124, 58, 237, 0.4);
+    border-color: rgba(124, 58, 237, 0.8);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 2s infinite ease-in-out;
+}
+
+/* React Flow customizations for sleek look */
+.react-flow__renderer {
+  background-color: #030712 !important;
+}
+.react-flow__node {
+  background: rgba(15, 23, 42, 0.85) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 12px !important;
+  padding: 10px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important;
+}
+.react-flow__edge-path {
+  stroke: #475569 !important;
+  stroke-width: 2px !important;
+}
+.react-flow__edge.contradicts .react-flow__edge-path {
+  stroke: #ef4444 !important;
+  stroke-dasharray: 5;
+}
+.react-flow__edge.extends .react-flow__edge-path {
+  stroke: #10b981 !important;
+}
+.react-flow__edge.similar .react-flow__edge-path {
+  stroke: #06b6d4 !important;
+}
+.react-flow__controls-button {
+  background: #1e293b !important;
+  fill: #f8fafc !important;
+  border-bottom: 1px solid #334155 !important;
+}
+.react-flow__controls-button:hover {
+  background: #334155 !important;
+}
