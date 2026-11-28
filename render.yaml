@@ -9,12 +9,12 @@ services:
       - key: PORT
         value: 8000
       - key: EXECUTION_MODE
-        value: mock
-      - key: OLLAMA_BASE_URL
-        value: http://localhost:11434
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
       - key: MODEL_SUMMARIZATION
-        value: gemma3
+        value: gemini-3.5-flash-lite
       - key: MODEL_REASONING
-        value: llama3.1
+        value: gemini-3.5-flash-lite
       - key: MODEL_QA
-        value: gemma3
+        value: gemini-3.5-flash-lite

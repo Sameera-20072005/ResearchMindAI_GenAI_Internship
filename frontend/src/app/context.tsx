@@ -43,7 +43,7 @@ export const AnalysisProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [logs, setLogs] = useState<string[]>([]);
   const [results, setResults] = useState<any | null>(null);
   
-  const apiBaseUrl = "http://localhost:8000";
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Custom setter that saves to localStorage so page refresh doesn't lose state
