@@ -56,10 +56,10 @@ def run_summary_agent(state: AgentState) -> Dict[str, Any]:
             if res and "brief" in res:
                 summaries[filename] = res
             else:
-                raise ValueError("Invalid format returned by LLM")
+                logger.error(f"LLM returned invalid format for {filename}: {res}")
+                raise ValueError(f"Invalid format returned by LLM: {res}")
         except Exception as e:
-            logger.error(f"Failed summarizing {filename}: {e}")
-            # Fallback for this individual paper
+            logger.error(f"Failed summarizing {filename}: {e}", exc_info=True)
             summaries[filename] = {
                 "brief": f"A research paper titled '{title}'.",
                 "detailed": f"Detailed analysis could not be completed automatically. The paper outlines work on scientific topics related to the document metadata.",

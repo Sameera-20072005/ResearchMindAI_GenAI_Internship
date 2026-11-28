@@ -76,11 +76,14 @@ export default function ResearchAssistantChat() {
       });
     } catch (error) {
       console.error("Chat error:", error);
+      const isStaleSession = (error as any)?.response?.status === 404;
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          content: "Sorry, I encountered an error communicating with the RAG QA server. Verify it is running.",
+          content: isStaleSession
+            ? "Your session has expired (the backend was restarted). Please go to Upload Center and re-upload your papers to start a new session."
+            : "Sorry, I encountered an error communicating with the RAG QA server. Verify it is running.",
         },
       ]);
     } finally {

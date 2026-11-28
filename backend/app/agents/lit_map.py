@@ -25,56 +25,70 @@ def run_lit_map_agent(state: AgentState) -> Dict[str, Any]:
     # Generate nodes
     nodes = []
     for idx, paper in enumerate(papers):
-        filename = paper["metadata"]["filename"]
-        author = paper["metadata"]["author"]
-        title = paper["metadata"]["title"]
-        
-        # Position nodes dynamically in grid/circles
         nodes.append({
             "id": f"paper_{idx}",
-            "title": filename,
-            "author": author,
-            "x": 100 + (idx * 250),
-            "y": 150 + (idx * 60)
+            "title": paper["metadata"]["filename"],
+            "author": paper["metadata"]["author"],
+            "x": 100 + (idx * 300),
+            "y": 200 + (idx % 2) * 200
         })
-        
-    # Generate edges based on relationships (e.g. contradictions, extensions, or general similarity)
+
     edges = []
-    
-    # 1. Add contradiction edges if any detected
-    for contra in contradictions:
-        evidence = contra.get("evidence", "").lower()
-        # Find which papers are mentioned in the contradiction evidence
-        matched_paper_ids = []
+
+    if len(papers) >= 2:
+        summaries = state.get("summaries", {})
+
+        # Build corpus summary for LLM
+        corpus = ""
         for idx, paper in enumerate(papers):
-            filename = paper["metadata"]["filename"].lower()
-            if filename in evidence or f"paper {idx+1}" in evidence or paper["metadata"]["title"].lower()[:20] in evidence:
-                matched_paper_ids.append(f"paper_{idx}")
-                
-        if len(matched_paper_ids) >= 2:
-            edges.append({
-                "source": matched_paper_ids[0],
-                "target": matched_paper_ids[1],
-                "type": "contradicts",
-                "label": f"Contradicts: {contra.get('claim')[:30]}..."
-            })
-            
-    # 2. Add default fallback relationship edges to show connectivity if few edges exist
-    if len(papers) >= 2 and not edges:
-        # Link Paper 0 and Paper 1 as similar/extension by default if no contradictions exist
-        edges.append({
-            "source": "paper_0",
-            "target": "paper_1",
-            "type": "similar",
-            "label": "Methodological overlap"
-        })
-        if len(papers) >= 3:
-            edges.append({
-                "source": "paper_2",
-                "target": "paper_0",
-                "type": "extends",
-                "label": "Extends framework assumptions"
-            })
+            filename = paper["metadata"]["filename"]
+            summary = summaries.get(filename, {})
+            corpus += f"Paper {idx} (id=paper_{idx}): {filename}\nSummary: {summary.get('brief', '')}\nFindings: {', '.join(summary.get('key_findings', []))}\n\n"
+
+        prompt = f"""
+        Analyze these research papers and identify pairwise relationships:
+        {corpus}
+
+        For each pair of papers that have a meaningful relationship, output one edge.
+        Relationship types:
+        - "contradicts": papers reach conflicting conclusions
+        - "extends": one paper builds on or extends the other
+        - "similar": papers share methodology or domain overlap
+
+        Output format MUST be JSON:
+        {{
+          "edges": [
+            {{"source": "paper_0", "target": "paper_1", "type": "extends", "label": "short reason"}}
+          ]
+        }}
+        Only include edges where a real relationship exists. Max 5 edges.
+        """
+
+        try:
+            res = call_llm_json(prompt, system_prompt="You are a scientific literature relationship mapping agent.")
+            if res and "edges" in res:
+                # Validate node IDs exist
+                valid_ids = {f"paper_{i}" for i in range(len(papers))}
+                for edge in res["edges"]:
+                    if edge.get("source") in valid_ids and edge.get("target") in valid_ids:
+                        edges.append(edge)
+        except Exception as e:
+            logger.error(f"LLM relationship mapping failed: {e}")
+
+        # Fallback: add contradiction edges from contradiction agent output
+        if not edges:
+            for contra in contradictions:
+                evidence = contra.get("evidence", "").lower()
+                matched = []
+                for idx, paper in enumerate(papers):
+                    if paper["metadata"]["filename"].lower() in evidence or f"paper {idx+1}" in evidence:
+                        matched.append(f"paper_{idx}")
+                if len(matched) >= 2:
+                    edges.append({"source": matched[0], "target": matched[1], "type": "contradicts", "label": contra.get("claim", "")[:40] + "..."})
+
+        # Last resort fallback
+        if not edges:
+            edges.append({"source": "paper_0", "target": "paper_1", "type": "similar", "label": "Methodological overlap"})
             
     lit_map = {
         "nodes": nodes,

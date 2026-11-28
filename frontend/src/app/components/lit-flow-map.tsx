@@ -18,6 +18,8 @@ interface LitFlowMapProps {
   };
 }
 
+const nodeTypes = {};
+const edgeTypes = {};
 export const LitFlowMap: React.FC<LitFlowMapProps> = ({ graphData }) => {
   // Map graphData to React Flow structures
   const flowNodes: Node[] = useMemo(() => {
@@ -105,6 +107,8 @@ export const LitFlowMap: React.FC<LitFlowMapProps> = ({ graphData }) => {
       <ReactFlow
         nodes={flowNodes}
         edges={flowEdges}
+        nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
         fitView
         minZoom={0.2}
         maxZoom={1.5}

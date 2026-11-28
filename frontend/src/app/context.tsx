@@ -54,6 +54,7 @@ export const AnalysisProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } else {
       localStorage.removeItem("rm_analysis_id");
       localStorage.removeItem("rm_papers");
+      localStorage.removeItem("rm_agent_status");
     }
   };
 
@@ -61,13 +62,18 @@ export const AnalysisProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     // Hydrate state from localStorage
     const savedId = localStorage.getItem("rm_analysis_id");
     const savedPapers = localStorage.getItem("rm_papers");
+    const savedStatus = localStorage.getItem("rm_agent_status");
     if (savedId) {
       setAnalysisIdState(savedId);
       if (savedPapers) {
         setPapers(JSON.parse(savedPapers));
       }
-      // Resume polling or fetch results
-      pollStatus(savedId);
+      // Only resume polling if analysis was actively running — avoids 404 on stale IDs
+      if (savedStatus === "pending" || savedStatus === "processing") {
+        pollStatus(savedId);
+      } else if (savedStatus === "completed") {
+        setAgentStatus("completed");
+      }
     }
   }, []);
 
@@ -76,6 +82,10 @@ export const AnalysisProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       localStorage.setItem("rm_papers", JSON.stringify(papers));
     }
   }, [papers]);
+
+  useEffect(() => {
+    localStorage.setItem("rm_agent_status", agentStatus);
+  }, [agentStatus]);
 
   const resetAnalysis = () => {
     if (pollingIntervalRef.current) {

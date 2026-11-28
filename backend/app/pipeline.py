@@ -12,11 +12,35 @@ logging.basicConfig(level=logging.INFO)
 # Lightweight mock embedding class for offline demo/mock mode
 class MockEmbeddings:
     def embed_documents(self, texts: List[str]) -> List[List[float]]:
-        # Return random/pseudo-random 384-dim vectors
         return [[float((hash(text) + i) % 1000) / 1000.0 for i in range(384)] for text in texts]
 
     def embed_query(self, text: str) -> List[float]:
         return [float((hash(text) + i) % 1000) / 1000.0 for i in range(384)]
+
+    def __call__(self, text: str) -> List[float]:
+        return self.embed_query(text)
+
+
+class GeminiEmbeddings:
+    """Direct Gemini embeddings using google-genai SDK (v1 endpoint, not v1beta)."""
+    def __init__(self, api_key: str):
+        from google import genai
+        self.client = genai.Client(api_key=api_key)
+        self.model = "models/gemini-embedding-001"
+
+    def embed_documents(self, texts: List[str]) -> List[List[float]]:
+        results = []
+        for text in texts:
+            r = self.client.models.embed_content(model=self.model, contents=text)
+            results.append(r.embeddings[0].values)
+        return results
+
+    def embed_query(self, text: str) -> List[float]:
+        r = self.client.models.embed_content(model=self.model, contents=text)
+        return r.embeddings[0].values
+
+    def __call__(self, text: str) -> List[float]:
+        return self.embed_query(text)
 
 # Simple Mock Vector Store to replicate FAISS if FAISS is not working or in mock mode
 class MockVectorStore:
@@ -188,15 +212,7 @@ class RAGPipeline:
             
         elif self.execution_mode == "gemini":
             logger.info("Initializing RAG with Gemini Embeddings")
-            try:
-                from langchain_google_genai import GoogleGenAIEmbeddings
-                return GoogleGenAIEmbeddings(
-                    model="models/text-embedding-004", 
-                    google_api_key=settings.GEMINI_API_KEY
-                )
-            except Exception as e:
-                logger.error(f"Failed to initialize Gemini Embeddings: {e}. Falling back to MockEmbeddings.")
-                return MockEmbeddings()
+            return GeminiEmbeddings(api_key=settings.GEMINI_API_KEY)
                 
         else: # ollama / local
             logger.info(f"Initializing RAG with local HuggingFace embeddings ({settings.HF_EMBEDDINGS_MODEL})")
@@ -246,10 +262,16 @@ class RAGPipeline:
         else:
             try:
                 from langchain_community.vectorstores import FAISS
-                vector_store = FAISS.from_texts(all_chunks, self.embeddings, metadatas=all_metadatas)
+                vector_store = FAISS.from_texts(
+                    all_chunks,
+                    self.embeddings,
+                    metadatas=all_metadatas,
+                    embedding=self.embeddings
+                )
             except Exception as e:
                 logger.error(f"Failed to create FAISS vector store: {e}. Falling back to MockVectorStore.")
-                vector_store = MockVectorStore.from_texts(all_chunks, all_metadatas, self.embeddings)
+                mock_emb = MockEmbeddings()
+                vector_store = MockVectorStore.from_texts(all_chunks, all_metadatas, mock_emb)
                 
         self.vector_stores[analysis_id] = vector_store
         

@@ -80,6 +80,10 @@ async def upload_papers(files: List[UploadFile] = File(...)):
                 
             # Extract content
             paper_data = extract_pdf_content(file_path)
+            # Restore original filename (strip UUID prefix added for temp storage)
+            paper_data["metadata"]["filename"] = file.filename
+            if not paper_data["metadata"]["title"] or paper_data["metadata"]["title"] == os.path.basename(file_path):
+                paper_data["metadata"]["title"] = file.filename
             papers.append(paper_data)
             
             # Clean up temp file
