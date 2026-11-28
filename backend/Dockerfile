@@ -9,9 +9,11 @@ ENV PYTHONUNBUFFERED=1 \
 # Set working directory
 WORKDIR /app
 
-# Install system dependencies (needed for compiling some python packages if needed)
+# Install system dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
+    libgomp1 \
+    libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements and install
@@ -24,5 +26,5 @@ COPY . .
 # Expose server port
 EXPOSE 8000
 
-# Run FastAPI web server
-CMD ["python", "main.py"]
+# Run FastAPI — use shell form so $PORT env var is expanded by Render
+CMD uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}
